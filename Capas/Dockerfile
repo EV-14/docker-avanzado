@@ -1,14 +1,14 @@
 # Capa 1: La imagen base
-FROM ubuntu:latest 	
+FROM ubuntu:24.04
 
-# Capa 2: Ejecuta el update
-RUN apt-get update
+# Capa 2: Ejecuta update, instalada curl y borra lista de paquetes descargada
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends curl ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
 
-# Capa 3: Instala curl
-RUN apt-get install -y curl
+# Capa 3: Copia el contenido del directorio actual al directorio /app de la imagen
+WORKDIR /app
+COPY . .
 
-# Capa 4: Copia el contenido del directorio actual al directorio /app
-COPY . /app 	
-
-# Capa 5: Ejecuta un comando de terminal
+# Capa 4: Ejecuta un comando de terminal
 CMD ["echo", "Hello World"]
