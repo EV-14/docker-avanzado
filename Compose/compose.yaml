@@ -1,0 +1,37 @@
+name: mi-app
+
+services:
+  proxy:
+    build: ./proxy
+    ports:
+      - "8080:80"
+    networks:
+      - red_balance
+    depends_on:
+      - sitio1
+      - sitio2
+      - sitio3
+    restart: unless-stopped
+
+  sitio1:
+    build: ./sitio1
+    networks:
+      - red_balance
+    restart: unless-stopped
+
+  sitio2:
+    build: ./sitio2
+    networks:
+      - red_balance
+    restart: unless-stopped
+
+  sitio3:
+    build: ./sitio3
+    networks:
+      - red_balance
+    restart: unless-stopped
+
+networks:
+  red_balance:
+    driver: bridge
+    name: red_balance
