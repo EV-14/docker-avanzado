@@ -1,0 +1,67 @@
+# Nombre del proyecto (opcional). Agrupa y prefija los recursos.
+# Si lo omites, Compose usa el nombre de la carpeta.
+name: mi-app
+
+# Bloque principal: aquí van los contenedores.
+services:
+
+  # Nombre del servicio. Otros servicios lo usan como nombre de host.
+  web:
+    # Construye la imagen desde un Dockerfile.
+    build:
+      context: ./web            # carpeta donde está el Dockerfile
+      dockerfile: Dockerfile    # nombre del archivo (opcional si se llama Dockerfile)
+    # Nombre que tendrá la imagen construida (opcional).
+    image: mi-app-web:1.0
+    # Publica puertos: "puerto_de_tu_PC:puerto_del_contenedor".
+    ports:
+      - "8080:80"
+    # Variables de entorno dentro del contenedor.
+    # ${VAR:-valor} usa la variable de tu entorno o del archivo .env,
+    # y si no existe, usa "valor".
+    environment:
+      DB_HOST: db
+      DB_USER: ${DB_USER:-admin}
+      DB_PASSWORD: ${DB_PASSWORD:-cambiame}
+    # Carga variables desde un archivo (opcional).
+    # env_file:
+    #   - .env.web
+    # Monta almacenamiento dentro del contenedor.
+    volumes:
+      - ./web/src:/app/src      # bind mount: carpeta de tu PC
+    # Redes a las que se conecta el servicio.
+    networks:
+      - red_app
+    # Espera a que "db" esté sano antes de arrancar.
+    depends_on:
+      db:
+        condition: service_healthy
+    # Política de reinicio automático.
+    restart: unless-stopped
+
+  db:
+    # Usa una imagen ya publicada, sin construir nada.
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${DB_USER:-admin}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-cambiame}
+      POSTGRES_DB: mi_base
+    volumes:
+      - db-data:/var/lib/postgresql/data   # volumen con nombre (persiste)
+    networks:
+      - red_app
+    # Comprobación periódica de que el servicio funciona.
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-admin}"]  # comando a ejecutar
+      interval: 10s     # cada cuánto lo ejecuta
+      timeout: 5s       # tiempo máximo de espera
+      retries: 5        # fallos permitidos antes de marcarlo "unhealthy"
+    restart: unless-stopped
+
+# Volúmenes con nombre: Docker los gestiona y sobreviven a "docker compose down".
+volumes:
+  db-data:
+
+# Redes: basta con declararlas; usan el driver bridge por defecto.
+networks:
+  red_app:
